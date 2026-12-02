@@ -1821,6 +1821,12 @@ async def on_message(message):
             )
             return
 
+        if not isinstance(channel, discord.TextChannel):
+            await message.reply(
+                "I can only clear messages in a text channel."
+            )
+            return
+
         permissions = channel.permissions_for(bot_member)
 
         if not permissions.view_channel:
