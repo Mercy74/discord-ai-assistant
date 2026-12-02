@@ -1,4 +1,3 @@
-
 import os
 import json
 
@@ -103,6 +102,47 @@ TOOLS = [
                     }
                 },
                 "required": ["channel_name"],
+                "additionalProperties": False
+            }
+        }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "request_channel_summary",
+            "description": (
+                "Prepare a read-only request to summarize Discord "
+                "messages. Recognize natural phrasings such as "
+                "'summarize today's chat', 'what is the chat summary "
+                "for today', 'give me a recap', and 'what happened "
+                "in chat'. If no channel is specified, use "
+                "'all_agent_visible' to summarize channels visible "
+                "to the server's @Agent role, excluding staff-only "
+                "channels. If a channel is specified, use that channel. "
+                "Preserve the requested time period in date_query, "
+                "such as 'today', 'yesterday', or '2 days ago'. "
+                "Use UTC to interpret dates."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "channel_name": {
+                        "type": "string",
+                        "description": (
+                            "The requested channel name or mention. "
+                            "Use 'all_agent_visible' if no channel "
+                            "was specified."
+                        )
+                    },
+                    "date_query": {
+                        "type": "string",
+                        "description": (
+                            "The time period requested by staff, "
+                            "preserved as a concise phrase."
+                        )
+                    }
+                },
+                "required": ["channel_name", "date_query"],
                 "additionalProperties": False
             }
         }
@@ -244,6 +284,7 @@ ACTION_TOOLS = {
     "request_role_removal": "remove_role",
     "request_channel_message": "send_message",
     "request_channel_information": "channel_information",
+    "request_channel_summary": "channel_summary",
     "request_message_clear": "clear_messages",
     "request_member_ban": "ban_member",
     "request_member_unban": "unban_member",
@@ -445,6 +486,8 @@ You can prepare requests for:
 - Assigning roles.
 - Removing roles.
 - Sending channel messages.
+- Retrieving channel information.
+- Summarizing channel messages.
 - Permanently banning users.
 - Unbanning users.
 - Applying member timeouts.
@@ -556,6 +599,32 @@ where the instruction was sent.
 This is a read-only action. Never claim to have
 changed channel settings.
 
+CHANNEL SUMMARIES:
+
+Use request_channel_summary when staff asks for a summary,
+recap, or overview of Discord chat messages, or asks
+what happened in chat during a time period.
+
+Recognize natural variations such as:
+- "Summarize today's chat."
+- "What is the chat summary for today?"
+- "Give me a recap of today's messages."
+- "What happened in chat today?"
+- "Summarize today's messages in #general."
+
+If staff specifies a channel, use that channel.
+If no channel is specified, use "all_agent_visible".
+
+"all_agent_visible" means channels visible to the server's
+@Agent role. Do not use the built-in @everyone role as
+the general-member visibility baseline.
+
+Preserve the requested time period in date_query.
+Use UTC to interpret dates. Do not invent a date range
+if the request is unclear.
+
+This is a read-only request. Do not post or delete messages.
+
 REASONS:
 
 If no moderation reason is provided, use
@@ -659,14 +728,21 @@ async def ask_groq(message: str) -> dict:
                     "type": action_type,
                     "channel_name": arguments["channel_name"],
                     "message_content": arguments["message_content"]
-                }            
-                
+                }
+
             if action_type == "channel_information":
                 return {
                     "type": action_type,
                     "channel_name": arguments["channel_name"]
                 }
-                
+
+            if action_type == "channel_summary":
+                return {
+                    "type": action_type,
+                    "channel_name": arguments["channel_name"],
+                    "date_query": arguments["date_query"]
+                }
+
             if action_type == "clear_messages":
                 return {
                     "type": action_type,
