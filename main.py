@@ -2030,12 +2030,6 @@ async def on_message(message):
 
     if action_type == "send_message":
 
-        if not bot_member.guild_permissions.send_messages:
-            await message.reply(
-                "I don't have permission to send messages."
-            )
-            return
-
         channel_name = result.get("channel_name")
 
         if refers_to_current_channel:
@@ -2060,13 +2054,13 @@ async def on_message(message):
                 "I can only send messages to a text channel."
             )
             return
-        
+
         if not content:
             await message.reply(
                 "The message content cannot be empty."
             )
             return
-        
+
         permissions = channel.permissions_for(bot_member)
 
         if not permissions.send_messages:
@@ -2084,6 +2078,7 @@ async def on_message(message):
         if not confirmed:
             return
 
+        # Check permissions again after confirmation.
         permissions = channel.permissions_for(bot_member)
 
         if not permissions.send_messages:
