@@ -2055,12 +2055,18 @@ async def on_message(message):
             )
             return
 
+        if not isinstance(channel, discord.TextChannel):
+            await message.reply(
+                "I can only send messages to a text channel."
+            )
+            return
+        
         if not content:
             await message.reply(
                 "The message content cannot be empty."
             )
             return
-
+        
         permissions = channel.permissions_for(bot_member)
 
         if not permissions.send_messages:
