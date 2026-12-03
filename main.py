@@ -1639,62 +1639,62 @@ async def on_message(message):
 
         for channel in guild.channels:
             if channel.type == discord.ChannelType.category:
-            continue
+                continue
 
-        bot_can_view = channel.permissions_for(bot_member).view_channel
-        staff_can_view = channel.permissions_for(staff_member).view_channel
+            bot_can_view = channel.permissions_for(bot_member).view_channel
+            staff_can_view = channel.permissions_for(staff_member).view_channel
 
-        if not bot_can_view or not staff_can_view:
-            continue
+            if not bot_can_view or not staff_can_view:
+                continue
 
-        category_name = (
-            channel.category.name
-            if channel.category
-            else "No category"
-        )
-
-        visible_channels.append(
-            f"- {category_name} / #{channel.name} "
-            f"(type: {channel.type})"
-        )
-
-    role_names = [
-        role.name
-        for role in guild.roles
-        if role != guild.default_role
-    ]
-
-    shared_memory_context = await load_server_qa_memory_context(guild.id)
-
-    server_context = (
-        f"Server name: {guild.name}\n"
-        f"Visible channels:\n"
-        f"{chr(10).join(visible_channels) or 'No visible channels found.'}\n\n"
-        f"Server roles:\n"
-        f"{', '.join(role_names) or 'No additional roles found.'}\n\n"
-        f"Shared server memories:\n"
-        f"{shared_memory_context or 'No shared server memories are available.'}"
-    )
-
-    try:
-        async with message.channel.typing():
-            response_text = await asyncio.wait_for(
-                answer_server_question(question, server_context),
-                timeout=90
+            category_name = (
+                channel.category.name
+                if channel.category
+                else "No category"
             )
 
-        await message.reply(response_text)
+            visible_channels.append(
+                f"- {category_name} / #{channel.name} "
+                f"(type: {channel.type})"
+            )
 
-    except Exception as error:
-        print(
-            f"SERVER Q&A ERROR: "
-            f"{type(error).__name__}: {error}"
-        )
-        await message.reply(
-            "I couldn't answer that server question just now."
+        role_names = [
+            role.name
+            for role in guild.roles
+            if role != guild.default_role
+        ]
+
+        shared_memory_context = await load_server_qa_memory_context(guild.id)
+
+        server_context = (
+            f"Server name: {guild.name}\n"
+            f"Visible channels:\n"
+            f"{chr(10).join(visible_channels) or 'No visible channels found.'}\n\n"
+            f"Server roles:\n"
+            f"{', '.join(role_names) or 'No additional roles found.'}\n\n"
+            f"Shared server memories:\n"
+            f"{shared_memory_context or 'No shared server memories are available.'}"
         )
 
-    return
+        try:
+            async with message.channel.typing():
+                response_text = await asyncio.wait_for(
+                    answer_server_question(question, server_context),
+                    timeout=90
+                )
+
+            await message.reply(response_text)
+
+        except Exception as error:
+            print(
+                f"SERVER Q&A ERROR: "
+                f"{type(error).__name__}: {error}"
+            )
+            await message.reply(
+                "I couldn't answer that server question just now."
+            )
+
+        return
 
     if bot_member is None:
         await message.reply(
