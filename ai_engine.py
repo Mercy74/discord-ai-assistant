@@ -275,6 +275,32 @@ TOOLS = [
                 "additionalProperties": False
             }
         }
+    },
+    {
+        "type": "function",
+        "function": {
+            "name": "request_server_question",
+            "description": (
+                "Prepare a read-only request to answer a factual question "
+                "about this Discord server's structure or saved shared "
+                "server information. Use for questions about server "
+                "channels, categories, roles, or shared server facts. "
+                "Do not use for questions about past chat messages; use "
+                "request_channel_summary for those. Do not use for "
+                "moderation or other server actions."
+            ),
+            "parameters": {
+                "type": "object",
+                "properties": {
+                    "question": {
+                        "type": "string",
+                        "description": "The staff member's server-related question."
+                    }
+                },
+                "required": ["question"],
+                "additionalProperties": False
+            }
+        }
     }
 ]
 
@@ -289,7 +315,8 @@ ACTION_TOOLS = {
     "request_member_ban": "ban_member",
     "request_member_unban": "unban_member",
     "request_member_timeout": "timeout_member",
-    "request_timeout_removal": "remove_timeout"
+    "request_timeout_removal": "remove_timeout",
+    "request_server_question": "server_question"
 }
 
 
@@ -625,6 +652,31 @@ if the request is unclear.
 
 This is a read-only request. Do not post or delete messages.
 
+SERVER QUESTIONS:
+
+Use request_server_question when staff asks a factual question
+about the current Discord server's structure or saved shared
+server information.
+
+Examples include:
+- "What channels are in this server?"
+- "Which category contains the staff channels?"
+- "What roles are available?"
+- "What server information have we saved?"
+
+Pass the staff member's question in the question field.
+
+Do not use this tool to summarize or retrieve past chat messages.
+Use request_channel_summary for questions about what was said
+or what happened in chat.
+
+Do not use this tool for moderation requests or other actions.
+The application will provide the relevant live server structure
+and shared server memories when answering.
+
+Do not invent server details. If the provided information does
+not answer the question, say that you do not know.
+
 REASONS:
 
 If no moderation reason is provided, use
@@ -777,6 +829,11 @@ async def ask_groq(message: str) -> dict:
                     "type": action_type,
                     "member_name": arguments["member_name"],
                     "reason": arguments["reason"]
+                }
+                        if action_type == "server_question":
+                return {
+                    "type": action_type,
+                    "question": arguments["question"]
                 }
 
         print("DEBUG: Groq did not call an action tool.")
