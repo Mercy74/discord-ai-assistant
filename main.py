@@ -173,6 +173,34 @@ async def load_memory_context(guild_id, user_id):
         )
         return "", []
 
+async def load_server_qa_memory_context(guild_id):
+    """
+    Load only shared memories for Server Question Answering.
+    Excludes personal memories, behavioral preferences, and chat history.
+    """
+
+    if not memory_available:
+        return ""
+
+    try:
+        server_memories = await get_server_memories(guild_id)
+
+        shared_memories = [
+            item for item in server_memories
+            if item.get("category") == "shared"
+        ]
+
+        return "\n".join(
+            f"- {item['content']}"
+            for item in shared_memories[:20]
+        )
+
+    except Exception as error:
+        print(
+            f"SERVER Q&A MEMORY READ ERROR: "
+            f"{type(error).__name__}: {error}"
+        )
+        return ""
 
 async def store_conversation(guild_id, user_id, user_text, assistant_text):
     """Save a completed conversational exchange."""
