@@ -830,7 +830,8 @@ async def ask_groq(message: str) -> dict:
                     "member_name": arguments["member_name"],
                     "reason": arguments["reason"]
                 }
-                        if action_type == "server_question":
+
+            if action_type == "server_question":
                 return {
                     "type": action_type,
                     "question": arguments["question"]
