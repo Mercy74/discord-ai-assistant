@@ -847,7 +847,12 @@ async def ask_groq(message: str) -> dict:
             )
         }
 
-    async def answer_server_question(question: str, server_context: str) -> str:
+    except Exception as error:
+        print(f"GROQ ERROR TYPE: {type(error).__name__}")
+        print(f"GROQ ERROR DETAILS: {repr(error)}")
+        raise
+
+async def answer_server_question(question: str, server_context: str) -> str:
     """Answer a server question using only the supplied server context."""
 
     response = await client.chat.completions.create(
@@ -881,8 +886,3 @@ async def ask_groq(message: str) -> dict:
         response.choices[0].message.content
         or "I couldn't find an answer in the available server information."
     )
-
-    except Exception as error:
-        print(f"GROQ ERROR TYPE: {type(error).__name__}")
-        print(f"GROQ ERROR DETAILS: {repr(error)}")
-        raise
