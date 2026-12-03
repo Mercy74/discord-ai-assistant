@@ -9,7 +9,7 @@ from flask import Flask
 import discord
 from discord.ext import commands, tasks
 
-from ai_engine import ask_groq
+from ai_engine import ask_groq, answer_server_question
 
 from memory import (
     initialize_database,
