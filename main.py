@@ -1639,7 +1639,7 @@ async def on_message(message):
 
         for channel in guild.channels:
             if channel.type == discord.ChannelType.category:
-                continue
+            continue
 
         bot_can_view = channel.permissions_for(bot_member).view_channel
         staff_can_view = channel.permissions_for(staff_member).view_channel
