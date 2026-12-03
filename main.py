@@ -1625,21 +1625,21 @@ async def on_message(message):
     bot_member = get_bot_member(guild)
 
     if action_type == "server_question":
-    question = result.get("question", "").strip()
+        question = result.get("question", "").strip()
 
-    if not question:
-        await message.reply("What would you like to know about the server?")
-        return
+        if not question:
+            await message.reply("What would you like to know about the server?")
+            return
 
-    if bot_member is None:
-        await message.reply("I couldn't access the bot's server permissions.")
-        return
+        if bot_member is None:
+            await message.reply("I couldn't access the bot's server permissions.")
+            return
 
-    visible_channels = []
+        visible_channels = []
 
-    for channel in guild.channels:
-        if channel.type == discord.ChannelType.category:
-            continue
+        for channel in guild.channels:
+            if channel.type == discord.ChannelType.category:
+                continue
 
         bot_can_view = channel.permissions_for(bot_member).view_channel
         staff_can_view = channel.permissions_for(staff_member).view_channel
