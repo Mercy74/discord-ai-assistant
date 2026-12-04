@@ -9,7 +9,11 @@ from flask import Flask
 import discord
 from discord.ext import commands, tasks
 
-from ai_engine import ask_groq, answer_server_question
+from ai_engine import (
+    ask_groq,
+    answer_server_question,
+    summarize_channel_messages
+)
 
 from memory import (
     initialize_database,
