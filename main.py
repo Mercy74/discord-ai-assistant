@@ -2052,6 +2052,45 @@ async def on_message(message):
 
         return
 
+    # =========================================================
+    # CHANNEL SUMMARY
+    # =========================================================
+
+    if action_type == "channel_summary":
+
+        channel_name = result.get("channel_name", "all_agent_visible")
+        date_query = result.get("date_query", "today")
+
+        channel = await find_target_channel(
+            guild,
+            channel_name,
+            message.channel
+        )
+
+        if channel is None:
+            await message.reply(
+                "I couldn't find that channel."
+            )
+            return
+
+        permissions = channel.permissions_for(bot_member)
+
+        if not permissions.view_channel:
+            await message.reply(
+                "I don't have permission to view that channel."
+            )
+            return
+
+        if not permissions.read_message_history:
+            await message.reply(
+                "I don't have permission to read that channel's message history."
+            )
+            return
+
+        await message.reply(
+            "I'm gathering the messages for that period. One moment."
+        )
+        return
     
     # =========================================================
     # CHANNEL INFORMATION
