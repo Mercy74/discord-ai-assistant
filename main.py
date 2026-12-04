@@ -2061,11 +2061,40 @@ async def on_message(message):
         channel_name = result.get("channel_name", "all_agent_visible")
         date_query = result.get("date_query", "today")
 
-        channel = await find_target_channel(
-            guild,
-            channel_name,
-            message.channel
-        )
+        if channel_name.strip().lower() == "all_agent_visible":
+
+            agent_role = discord.utils.get(
+                guild.roles,
+                name="Agent"
+            )
+
+            if agent_role is None:
+                await message.reply(
+                    "I couldn't find the Agent role in this server."
+                )
+                return
+
+            target_channels = [
+                channel
+                for channel in guild.text_channels
+                if channel.permissions_for(agent_role).view_channel
+            ]
+
+        else:
+
+            channel = await find_target_channel(
+                guild,
+                channel_name,
+                message.channel
+            )
+
+            if channel is None:
+                await message.reply(
+                    "I couldn't find that channel."
+                )
+                return
+
+            target_channels = [channel]
 
         if channel is None:
             await message.reply(
@@ -2073,25 +2102,114 @@ async def on_message(message):
             )
             return
 
-        permissions = channel.permissions_for(bot_member)
+        readable_channels = []
 
-        if not permissions.view_channel:
+        for channel in target_channels:
+            permissions = channel.permissions_for(bot_member)
+
+            if permissions.view_channel and permissions.read_message_history:
+                readable_channels.append(channel)
+
+        if not readable_channels:
             await message.reply(
-                "I don't have permission to view that channel."
+                "I don't have permission to read message history "
+                "in the requested channel or channels."
+            )
+            return
+            
+        from datetime import datetime, timedelta, timezone
+
+        now = datetime.now(timezone.utc)
+        date_text = date_query.strip().lower()
+
+        if date_text == "today":
+            start_time = now.replace(
+                hour=0, minute=0, second=0, microsecond=0
+            )
+        elif date_text == "yesterday":
+            yesterday = now - timedelta(days=1)
+            start_time = yesterday.replace(
+                hour=0, minute=0, second=0, microsecond=0
+            )
+            now = start_time + timedelta(days=1)
+        elif date_text in ("2 days ago", "two days ago"):
+            two_days_ago = now - timedelta(days=2)
+            start_time = two_days_ago.replace(
+                hour=0, minute=0, second=0, microsecond=0
+            )
+            now = start_time + timedelta(days=1)
+        else:
+            await message.reply(
+                "I can currently summarize today, yesterday, "
+                "or two days ago. Please specify one of those periods."
             )
             return
 
-        if not permissions.read_message_history:
+        messages_text = ""
+
+        for channel in readable_channels:
+            channel_messages = []
+
+            async for discord_message in channel.history(
+                limit=100,
+                after=start_time,
+                before=now,
+                oldest_first=True
+            ):
+                if discord_message.author.bot:
+                    continue
+
+                channel_messages.append(
+                    f"[{discord_message.created_at.strftime('%H:%M UTC')}] "
+                    f"{discord_message.author.display_name}: "
+                    f"{discord_message.content}"
+                )
+
+            if channel_messages:
+                messages_text += (
+                    f"\n\nCHANNEL: #{channel.name}\n"
+                    + "\n".join(channel_messages)
+                )
+
+        if not messages_text:
             await message.reply(
-                "I don't have permission to read that channel's message history."
+                "I couldn't find any user messages during that period."
             )
             return
 
-        await message.reply(
-            "I'm gathering the messages for that period. One moment."
-        )
+        # Keep the prompt within a reasonable size.
+        messages_text = messages_text[:12000]
+
+        try:
+            summary = await summarize_channel_messages(
+                channel_name,
+                date_query,
+                messages_text
+            )
+
+            response_text = (
+                f"**Chat Summary: {channel_name}**\n"
+                f"**Period:** {date_query}\n\n"
+                f"{summary}"
+            )
+
+            for start in range(0, len(response_text), 1900):
+                await message.reply(
+                    response_text[start:start + 1900]
+                )
+
+        except Exception as error:
+            print(
+                f"CHANNEL SUMMARY ERROR: "
+                f"{type(error).__name__}: {repr(error)}"
+            )
+
+            await message.reply(
+                "I encountered an error while generating the channel summary."
+            )
+
         return
-    
+        
     # =========================================================
     # CHANNEL INFORMATION
     # =========================================================
