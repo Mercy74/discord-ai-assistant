@@ -65,6 +65,16 @@ async def initialize_database():
 
     print("DEBUG: Memory database connected.")
 
+    # Create per-user timezone settings.
+    await _pool.execute(
+        """
+        CREATE TABLE IF NOT EXISTS ordat_user_timezones (
+            user_id BIGINT PRIMARY KEY,
+            timezone TEXT NOT NULL,
+            updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+        )
+        """
+    )
 
 async def close_database():
     global _pool
