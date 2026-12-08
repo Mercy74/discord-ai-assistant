@@ -4,7 +4,7 @@ import re
 import asyncio
 import threading
 from datetime import timedelta
-from zoneinfo import ZoneInfoNotFoundError
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 from flask import Flask
 import discord
 from discord.ext import commands, tasks
@@ -2147,33 +2147,59 @@ async def on_message(message):
             )
             return
             
-        from datetime import datetime, timedelta, timezone
+        from datetime import datetime, timedelta, timezone, time
 
-        now = datetime.now(timezone.utc)
+        # Retrieve this staff member's saved timezone.
+        timezone_name = await get_user_timezone(message.author.id)
+
+        # Use UTC if the staff member has not set a timezone.
+        timezone_name = timezone_name or "UTC"
+
+        try:
+            user_timezone = ZoneInfo(timezone_name)
+
+        except (ZoneInfoNotFoundError, TypeError):
+            user_timezone = ZoneInfo("UTC")
+            timezone_name = "UTC"
+
+        # Determine the current date in the staff member's timezone.
+        now_local = datetime.now(user_timezone)
+        local_today = now_local.date()
+
         date_text = date_query.strip().lower()
 
         if date_text == "today":
-            start_time = now.replace(
-                hour=0, minute=0, second=0, microsecond=0
-            )
+            target_date = local_today
+
         elif date_text == "yesterday":
-            yesterday = now - timedelta(days=1)
-            start_time = yesterday.replace(
-                hour=0, minute=0, second=0, microsecond=0
-            )
-            now = start_time + timedelta(days=1)
+            target_date = local_today - timedelta(days=1)
+
         elif date_text in ("2 days ago", "two days ago"):
-            two_days_ago = now - timedelta(days=2)
-            start_time = two_days_ago.replace(
-                hour=0, minute=0, second=0, microsecond=0
-            )
-            now = start_time + timedelta(days=1)
+            target_date = local_today - timedelta(days=2)
+
         else:
             await message.reply(
                 "I can currently summarize today, yesterday, "
                 "or two days ago. Please specify one of those periods."
             )
             return
+
+        # Calculate the beginning and end of the requested local day.
+        start_local = datetime.combine(
+            target_date,
+            time.min,
+            tzinfo=user_timezone
+        )
+
+        if target_date == local_today:
+            end_local = now_local
+        else:
+            end_local = start_local + timedelta(days=1)
+
+        # Convert the boundaries to UTC for Discord's message history.
+        start_time = start_local.astimezone(timezone.utc)
+        end_time = end_local.astimezone(timezone.utc)
+        return
 
         messages_text = ""
 
