@@ -1,7 +1,7 @@
 
 import os
 import asyncpg
-
+from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
 # =========================================================
 # CONFIGURATION
@@ -591,3 +591,36 @@ async def set_storage_warning_sent(sent):
         bool(sent),
     )
 
+async def save_user_timezone(user_id, timezone_name):
+    """Save a user's timezone after validating it."""
+
+    try:
+        ZoneInfo(timezone_name)
+    except (ZoneInfoNotFoundError, TypeError):
+        raise ValueError("Invalid timezone. Use a timezone such as America/Chicago.")
+
+    await _pool.execute(
+        """
+        INSERT INTO ordat_user_timezones (user_id, timezone)
+        VALUES ($1, $2)
+        ON CONFLICT (user_id)
+        DO UPDATE SET
+            timezone = EXCLUDED.timezone,
+            updated_at = NOW()
+        """,
+        int(user_id),
+        timezone_name
+    )
+
+
+async def get_user_timezone(user_id):
+    """Return a user's saved timezone, or None if they have not set one."""
+
+    return await _pool.fetchval(
+        """
+        SELECT timezone
+        FROM ordat_user_timezones
+        WHERE user_id = $1
+        """,
+        int(user_id)
+    )
