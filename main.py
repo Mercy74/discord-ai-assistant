@@ -4,7 +4,7 @@ import re
 import asyncio
 import threading
 from datetime import timedelta
-
+from zoneinfo import ZoneInfoNotFoundError
 from flask import Flask
 import discord
 from discord.ext import commands, tasks
@@ -1513,6 +1513,34 @@ async def on_message(message):
         await message.reply("What would you like me to do?")
         return
 
+    # Set this staff member's timezone.
+    timezone_match = re.fullmatch(
+        r"(?:set my timezone to|my timezone is)\s+(.+)",
+        instruction,
+        re.IGNORECASE
+    )
+
+    if timezone_match:
+        timezone_name = timezone_match.group(1).strip().rstrip(".")
+
+        try:
+            await save_user_timezone(
+                message.author.id,
+                timezone_name
+            )
+
+        except (ZoneInfoNotFoundError, ValueError, TypeError):
+            await message.reply(
+                "I couldn't recognize that timezone. "
+                "Please use a timezone such as America/Chicago "
+                "or America/New_York."
+            )
+            return
+
+        await message.reply(
+            f"Your timezone is now set to `{timezone_name}`."
+        )
+        return
 
     # Explicit long-term memory requests.
     if await handle_explicit_memory_request(message, instruction):
