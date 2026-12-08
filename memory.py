@@ -63,8 +63,6 @@ async def initialize_database():
         """
     )
 
-    print("DEBUG: Memory database connected.")
-
     # Create per-user timezone settings.
     await _pool.execute(
         """
@@ -75,6 +73,8 @@ async def initialize_database():
         )
         """
     )
+
+    print("DEBUG: Memory database connected.")
 
 async def close_database():
     global _pool
