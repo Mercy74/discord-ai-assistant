@@ -2126,11 +2126,6 @@ async def on_message(message):
 
             target_channels = [channel]
 
-        if channel is None:
-            await message.reply(
-                "I couldn't find that channel."
-            )
-            return
 
         readable_channels = []
 
