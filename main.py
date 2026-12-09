@@ -2194,7 +2194,6 @@ async def on_message(message):
         # Convert the boundaries to UTC for Discord's message history.
         start_time = start_local.astimezone(timezone.utc)
         end_time = end_local.astimezone(timezone.utc)
-        return
 
         messages_text = ""
 
@@ -2204,14 +2203,14 @@ async def on_message(message):
             async for discord_message in channel.history(
                 limit=100,
                 after=start_time,
-                before=now,
+                before=end_time,
                 oldest_first=True
             ):
                 if discord_message.author.bot:
                     continue
 
                 channel_messages.append(
-                    f"[{discord_message.created_at.strftime('%H:%M UTC')}] "
+                    f"[{discord_message.created_at.astimezone(user_timezone).strftime('%H:%M %Z')}] "
                     f"{discord_message.author.display_name}: "
                     f"{discord_message.content}"
                 )
