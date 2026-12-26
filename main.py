@@ -2222,7 +2222,7 @@ async def on_message(message):
             )
             return
             
-        from datetime import datetime, timedelta, timezone, time
+        from datetime import datetime, timezone, time
 
         # Retrieve this staff member's saved timezone.
         timezone_name = await get_user_timezone(message.author.id)
