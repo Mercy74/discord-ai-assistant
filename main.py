@@ -180,6 +180,39 @@ async def load_memory_context(guild_id, user_id):
         )
         return "", []
 
+
+async def load_public_conversation_context(guild_id, user_id):
+    """
+    Load only this regular member's recent conversation history.
+    Never load staff or server memories.
+    """
+
+    if not memory_available:
+        return ""
+
+    try:
+        history = await get_recent_messages(
+            guild_id,
+            user_id,
+            limit=10
+        )
+
+        if not history:
+            return ""
+
+        return "\n".join(
+            f"{item['role'].upper()}: {item['content']}"
+            for item in history
+        )
+
+    except Exception as error:
+        print(
+            f"PUBLIC CONVERSATION HISTORY ERROR: "
+            f"{type(error).__name__}: {error}"
+        )
+        return ""
+
+
 async def load_server_qa_memory_context(guild_id):
     """
     Load only shared memories for Server Question Answering.
