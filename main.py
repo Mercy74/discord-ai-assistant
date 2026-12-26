@@ -1541,11 +1541,19 @@ async def on_message(message):
 
         try:
             async with message.channel.typing():
-                response_text = await asyncio.wait_for(
-                    ask_groq_conversation(instruction),
-                    timeout=90
+                conversation_context = await load_public_conversation_context(
+                    message.guild.id,
+                    message.author.id
                 )
 
+                response_text = await asyncio.wait_for(
+                    ask_groq_conversation(
+                        instruction,
+                        conversation_context
+                    ),
+                    timeout=90
+                )
+                
             await message.reply(response_text)
 
             await store_conversation(
