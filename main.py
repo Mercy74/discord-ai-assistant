@@ -582,6 +582,7 @@ async def handle_memory_management_request(message, instruction):
 
     try:
 
+
         # -------------------------------------------------
         # SHOW ALL MEMORIES
         # -------------------------------------------------
@@ -597,7 +598,83 @@ async def handle_memory_management_request(message, instruction):
                 message.guild.id,
             )
 
-            lines = ["All memories"]
+            lines = [
+                "```",
+                "ORDAT // MEMORY DIAGNOSTICS",
+                "================================",
+                "SUBJECT: AUTHORIZED STAFF MEMBER",
+                "STATUS: DIAGNOSTIC COMPLETE",
+                "================================",
+                "",
+                f"01 // PERSONAL MEMORIES [{len(personal_memories)}]",
+                "--------------------------------",
+            ]
+
+            if personal_memories:
+                for item in personal_memories:
+
+                    protected_label = (
+                        "PROTECTED"
+                        if item["protected"]
+                        else "UNPROTECTED"
+                    )
+
+                    lines.extend([
+                        f"MEMORY ID: {item['id']}",
+                        f"STATUS: {protected_label}",
+                        f"CONTENT: {item['content']}",
+                        "",
+                    ])
+            else:
+                lines.append("No personal memories found.\n")
+
+            lines.extend([
+                "02 // SERVER MEMORIES "
+                f"[{len(server_memories)}]",
+                "--------------------------------",
+            ])
+
+            if server_memories:
+                for item in server_memories:
+
+                    category = item["category"].upper()
+
+                    protected_label = (
+                        "PROTECTED"
+                        if item["protected"]
+                        else "UNPROTECTED"
+                    )
+
+                    lines.extend([
+                        f"MEMORY ID: {item['id']}",
+                        f"CATEGORY: {category}",
+                        f"STATUS: {protected_label}",
+                        f"CONTENT: {item['content']}",
+                        "",
+                    ])
+            else:
+                lines.append("No server memories found.\n")
+
+            lines.extend([
+                "================================",
+                "DATABASE RETRIEVAL: SUCCESS",
+                "MEMORY DIAGNOSTIC: COMPLETE",
+                "```",
+            ])
+
+            output = "\n".join(lines)
+
+            while output:
+                chunk = output[:1800]
+                output = output[1800:]
+
+                await message.channel.send(
+                    chunk,
+                    allowed_mentions=discord.AllowedMentions.none(),
+                )
+
+            return True
+
 
             # ---------------------------------------------
             # SERVER MEMORIES — SHOWN NORMALLY
@@ -680,6 +757,7 @@ async def handle_memory_management_request(message, instruction):
             return True
 
 
+
         # -------------------------------------------------
         # SHOW PERSONAL MEMORIES
         # -------------------------------------------------
@@ -691,56 +769,55 @@ async def handle_memory_management_request(message, instruction):
                 message.author.id,
             )
 
-            if not memories:
-                await message.reply(
-                    "I don't currently have any personal "
-                    "memories saved for you."
-                )
-                return True
-
             lines = [
-                f"Your personal memories "
-                f"({len(memories)} total):"
+                "```",
+                "ORDAT // MEMORY DIAGNOSTICS",
+                "================================",
+                "SUBJECT: AUTHORIZED STAFF MEMBER",
+                "01 // PERSONAL MEMORIES",
+                f"RECORDS FOUND: {len(memories)}",
+                "================================",
+                "",
             ]
 
-            for item in memories:
+            if memories:
+                for item in memories:
 
-                protected_label = (
-                    " [PROTECTED]"
-                    if item["protected"]
-                    else ""
-                )
-
-                lines.append(
-                    f"ID {item['id']}{protected_label}\n"
-                    f"{item['content']}"
-                )
-
-            output = "\n\n".join(lines)
-
-            # Send the list privately in chunks.
-            try:
-                while output:
-                    chunk = output[:1800]
-                    output = output[1800:]
-
-                    await message.author.send(
-                        chunk,
-                        allowed_mentions=discord.AllowedMentions.none(),
+                    protected_label = (
+                        "PROTECTED"
+                        if item["protected"]
+                        else "UNPROTECTED"
                     )
 
-                await message.reply(
-                    "I've sent your personal memories "
-                    "to you in a private DM."
-                )
+                    lines.extend([
+                        f"MEMORY ID: {item['id']}",
+                        f"STATUS: {protected_label}",
+                        f"CONTENT: {item['content']}",
+                        "",
+                    ])
+            else:
+                lines.append("No personal memories found.\n")
 
-            except discord.Forbidden:
-                await message.reply(
-                    "I couldn't DM you. Please enable "
-                    "server-member DMs and try again."
+            lines.extend([
+                "================================",
+                "DATABASE RETRIEVAL: SUCCESS",
+                "DIAGNOSTIC: COMPLETE",
+                "```",
+            ])
+
+            output = "\n".join(lines)
+
+            while output:
+                chunk = output[:1800]
+                output = output[1800:]
+
+                await message.channel.send(
+                    chunk,
+                    allowed_mentions=discord.AllowedMentions.none(),
                 )
 
             return True
+
 
         # -------------------------------------------------
         # SHOW SERVER MEMORIES
@@ -752,59 +829,57 @@ async def handle_memory_management_request(message, instruction):
                 message.guild.id,
             )
 
-            if not memories:
-                await message.reply(
-                    "This server doesn't currently have "
-                    "any shared or behavioral memories."
-                )
-                return True
-
             lines = [
-                f"Server memories ({len(memories)} total):"
+                "```",
+                "ORDAT // MEMORY DIAGNOSTICS",
+                "================================",
+                "02 // SERVER MEMORIES",
+                f"RECORDS FOUND: {len(memories)}",
+                "================================",
+                "",
             ]
 
-            for item in memories:
+            if memories:
+                for item in memories:
 
-                category = item["category"].capitalize()
+                    category = item["category"].upper()
 
-                protected_label = (
-                    " [PROTECTED]"
-                    if item["protected"]
-                    else ""
-                )
-
-                lines.append(
-                    f"ID {item['id']} — {category}"
-                    f"{protected_label}\n"
-                    f"{item['content']}"
-                )
-
-            output = "\n\n".join(lines)
-
-            # Server memories are also sent privately
-            # so ordinary members cannot read staff data.
-            try:
-                while output:
-                    chunk = output[:1800]
-                    output = output[1800:]
-
-                    await message.author.send(
-                        chunk,
-                        allowed_mentions=discord.AllowedMentions.none(),
+                    protected_label = (
+                        "PROTECTED"
+                        if item["protected"]
+                        else "UNPROTECTED"
                     )
 
-                await message.reply(
-                    "I've sent the server memories "
-                    "to you in a private DM."
-                )
+                    lines.extend([
+                        f"MEMORY ID: {item['id']}",
+                        f"CATEGORY: {category}",
+                        f"STATUS: {protected_label}",
+                        f"CONTENT: {item['content']}",
+                        "",
+                    ])
+            else:
+                lines.append("No server memories found.\n")
 
-            except discord.Forbidden:
-                await message.reply(
-                    "I couldn't DM you. Please enable "
-                    "server-member DMs and try again."
+            lines.extend([
+                "================================",
+                "DATABASE RETRIEVAL: SUCCESS",
+                "DIAGNOSTIC: COMPLETE",
+                "```",
+            ])
+
+            output = "\n".join(lines)
+
+            while output:
+                chunk = output[:1800]
+                output = output[1800:]
+
+                await message.channel.send(
+                    chunk,
+                    allowed_mentions=discord.AllowedMentions.none(),
                 )
 
             return True
+
 
         # =====================================================
         # EDIT PERSONAL MEMORY
