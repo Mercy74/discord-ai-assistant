@@ -11,6 +11,7 @@ from discord.ext import commands, tasks
 
 from ai_engine import (
     ask_groq,
+    ask_groq_conversation,
     answer_server_question,
     summarize_channel_messages
 )
