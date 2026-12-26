@@ -1489,14 +1489,59 @@ async def on_message(message):
     if await handle_pending_confirmation(message):
         return
 
-    if not is_staff(message.author):
-        return
 
     if bot.user not in message.mentions:
         return
 
+    instruction = re.sub(
+        rf"<@!?{bot.user.id}>",
+        "",
+        message.content
+    ).strip()
+
+    if not instruction:
+        await message.reply("What would you like me to do?")
+        return
+
+    # Regular members receive conversation only.
+    if not is_staff(message.author):
+
+        try:
+            async with message.channel.typing():
+                response_text = await asyncio.wait_for(
+                    ask_groq_conversation(instruction),
+                    timeout=90
+                )
+
+            await message.reply(response_text)
+
+            await store_conversation(
+                message.guild.id,
+                message.author.id,
+                instruction,
+                response_text
+            )
+
+        except asyncio.TimeoutError:
+            await message.reply(
+                "The conversation request took too long. Please try again."
+            )
+
+        except Exception as error:
+            print(
+                f"PUBLIC CONVERSATION ERROR: "
+                f"{type(error).__name__}: {error}"
+            )
+
+            await message.reply(
+                "I encountered an error while processing that message."
+            )
+
+        return
+
     print("DEBUG: Staff instruction received.")
 
+    
     instruction = re.sub(
         rf"<@!?{bot.user.id}>",
         "",
